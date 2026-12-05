@@ -2,43 +2,85 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07111f"><meta name="description" content="APP FORGE AI - بيئة عربية لبناء وإدارة مشاريع التطبيقات">
+<meta name="theme-color" content="#07111f"><meta name="description" content="APP FORGE AI - مصنع تطبيقات متعدد المنصات">
 <link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
-<title>APP FORGE AI</title>
+<title>APP FORGE AI v0.4.0</title>
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="brand-mark">AF</div><div><b>APP FORGE <span>AI</span></b><small>استوديو صناعة التطبيقات</small></div></div>
-  <button id="installBtn" class="ghost" hidden>تثبيت التطبيق</button>
+  <div class="brand"><div class="brand-mark">AF</div><div><b>APP FORGE <span>AI</span></b><small>مصنع التطبيقات متعدد المنصات</small></div></div>
+  <div class="top-actions"><span class="version">v0.4.0</span><button id="installBtn" class="ghost" hidden>تثبيت التطبيق</button></div>
 </header>
 <main class="wrap">
   <section class="hero">
-    <div class="eyebrow">من الفكرة إلى المشروع</div>
-    <h1>اصنع تطبيقك القادم<br><span>بخطوة ذكية.</span></h1>
-    <p>اكتب فكرتك، نظّم متطلباتها، وأنشئ خطة مشروع قابلة للتطوير. هذه النسخة تحفظ مشاريعك على جهازك وتتيح تصديرها.</p>
-    <div class="stats"><div><b>محلي</b><small>حفظ على جهازك</small></div><div><b>مجاني</b><small>لا يتطلب اشتراكًا</small></div><div><b>قابل للتطوير</b><small>إضافة محرك AI لاحقًا</small></div></div>
+    <div class="eyebrow">IDEA → AI CODE → PREVIEW → EXPORT</div>
+    <h1>حوّل فكرتك إلى<br><span>مشروع تطبيق قابل للتطوير.</span></h1>
+    <p>أنشئ قوالب محلية أو اربط محرك Gemini عبر خادم آمن لتوليد ملفات مشروع مخصصة، ثم عدّل الكود وعاين الويب وصدّر الملفات.</p>
+    <div class="stats"><div><b>3 منصات</b><small>Web · Android · iOS</small></div><div><b>توليد AI</b><small>عبر خادمك الآمن</small></div><div><b>ملفات قابلة للتصدير</b><small>ZIP + محرر + معاينة</small></div></div>
   </section>
-  <section class="builder panel">
-    <div class="section-head"><div><span class="step">01</span><h2>أنشئ مشروعًا جديدًا</h2></div><span class="tag">PROJECT BUILDER</span></div>
-    <label for="projectName">اسم المشروع</label><input id="projectName" placeholder="مثال: SMART PE CLASS">
-    <label for="projectType">نوع التطبيق</label>
-    <select id="projectType"><option>تطبيق تعليمي</option><option>تطبيق رياضي</option><option>متجر إلكتروني</option><option>إدارة أعمال</option><option>أداة إنتاجية</option><option>تطبيق عام</option></select>
-    <label for="idea">اشرح فكرة التطبيق والوظائف المطلوبة</label>
-    <textarea id="idea" rows="5" placeholder="اكتب ما الذي تريد أن يفعله التطبيق، ومن سيستخدمه، وأهم الشاشات والوظائف..."></textarea>
-    <div class="actions"><button id="generateBtn" class="primary">إنشاء مخطط المشروع <span>↗</span></button><button id="clearBtn" class="ghost">مسح الحقول</button></div>
-    <p class="hint">ملاحظة: إنشاء المخطط يعمل محليًا. توليد كود كامل بالذكاء الاصطناعي يحتاج لاحقًا إلى ربط مزود AI مناسب.</p>
-  </section>
-  <section id="resultPanel" class="panel result" hidden>
-    <div class="section-head"><div><span class="step">02</span><h2>مخطط مشروعك</h2></div><span class="tag">GENERATED PLAN</span></div>
-    <div id="resultContent"></div>
-    <div class="actions"><button id="saveBtn" class="primary">حفظ المشروع</button><button id="copyBtn" class="ghost">نسخ المخطط</button><button id="downloadBtn" class="ghost">تصدير TXT</button></div>
-  </section>
+
   <section class="panel">
-    <div class="section-head"><div><span class="step">03</span><h2>مشاريعي</h2></div><span class="tag" id="projectCount">0 PROJECTS</span></div>
-    <div id="projectsList" class="projects-empty">لا توجد مشاريع محفوظة بعد. ابدأ بإنشاء مشروعك الأول.</div>
+    <div class="section-head"><div><span class="step">01</span><h2>إعداد محرك الذكاء الاصطناعي</h2></div><span class="tag">SECURE API BRIDGE</span></div>
+    <p class="hint">أدخل رابط خادمك المنشور على Cloudflare Workers. لا تضع مفتاح Gemini هنا؛ المفتاح يجب أن يبقى داخل إعدادات Secrets في الخادم.</p>
+    <label for="workerUrl">رابط خادم AI (Worker URL)</label>
+    <input id="workerUrl" inputmode="url" placeholder="https://your-worker.your-subdomain.workers.dev">
+    <div class="actions"><button id="saveEndpointBtn" class="ghost">حفظ رابط الخادم</button><button id="testAiBtn" class="ghost">اختبار الاتصال</button><span id="aiStatus" class="status-pill">غير متصل</span></div>
   </section>
-  <footer>APP FORGE AI <span>•</span> النسخة الأولية 0.1.1 <span>•</span> مشاريعك محفوظة محليًا في متصفحك</footer>
+
+  <section class="panel">
+    <div class="section-head"><div><span class="step">02</span><h2>إنشاء مشروع تطبيق</h2></div><span class="tag">APP GENERATOR</span></div>
+    <label for="projectName">اسم التطبيق</label><input id="projectName" value="SMART PE CLASS" placeholder="مثال: SMART PE CLASS">
+    <label for="projectType">مجال التطبيق</label>
+    <select id="projectType"><option>تطبيق تعليمي</option><option>تطبيق رياضي</option><option>متجر إلكتروني</option><option>إدارة أعمال</option><option>أداة إنتاجية</option><option>تطبيق عام</option></select>
+    <label for="platform">المنصات المستهدفة</label>
+    <select id="platform"><option value="all">Web + Android + iOS</option><option value="web">Web فقط</option><option value="native">Android + iOS</option></select>
+    <label for="idea">وصف التطبيق ووظائفه</label>
+    <textarea id="idea" rows="5" placeholder="اكتب فكرة التطبيق، المستخدمين، الشاشات، الوظائف، التصميم، وطريقة العمل..."></textarea>
+    <div class="actions">
+      <button id="buildBtn" class="ghost">إنشاء قالب محلي</button>
+      <button id="aiBuildBtn" class="primary">إنشاء التطبيق بالذكاء الاصطناعي <span>✦</span></button>
+      <button id="clearBtn" class="ghost">مسح الحقول</button>
+    </div>
+    <p class="hint">التوليد بالذكاء الاصطناعي يحتاج خادمًا مضبوطًا ومفتاح API صالحًا. قد يستهلك استخدامًا أو رصيدًا لدى مزود الخدمة حسب حسابك.</p>
+  </section>
+
+  <section id="workspace" class="panel" hidden>
+    <div class="section-head"><div><span class="step">03</span><h2>مساحة تطوير المشروع</h2></div><span class="tag" id="projectStatus">PROJECT READY</span></div>
+    <div class="project-summary" id="projectSummary"></div>
+    <div id="aiSummary" class="ai-summary" hidden></div>
+    <div class="workspace-grid">
+      <div class="file-pane"><h3>ملفات المشروع</h3><div id="fileList" class="file-list"></div></div>
+      <div class="editor-pane">
+        <div class="editor-head"><b id="activeFileName">index.html</b><span>محرر الملفات</span></div>
+        <textarea id="codeEditor" spellcheck="false" aria-label="محرر الكود"></textarea>
+        <div class="actions"><button id="applyCodeBtn" class="ghost">تطبيق التعديلات</button><button id="previewBtn" class="ghost">معاينة الويب</button></div>
+      </div>
+    </div>
+    <div class="actions refine-row">
+      <input id="changeRequest" placeholder="مثال: أضف شاشة تسجيل دخول وحسّن التصميم..." aria-label="طلب تعديل"/>
+      <button id="refineBtn" class="ghost">تعديل المشروع بالذكاء الاصطناعي</button>
+    </div>
+    <div id="previewArea" class="preview-area" hidden>
+      <div class="editor-head"><b>معاينة التطبيق</b><button id="closePreviewBtn" class="ghost small">إغلاق</button></div>
+      <iframe id="previewFrame" title="معاينة التطبيق" sandbox="allow-scripts"></iframe>
+    </div>
+    <div class="actions export-actions"><button id="downloadZipBtn" class="primary">تصدير المشروع ZIP</button><button id="downloadCurrentBtn" class="ghost">تنزيل الملف الحالي</button><button id="saveLocalBtn" class="ghost">حفظ المشروع محليًا</button></div>
+    <p class="hint">المعاينة المدمجة مخصصة لمشاريع الويب. مشاريع Expo تُصدّر كمصدر برمجي وتحتاج بيئة Expo لبناء APK/IPA. لا يتم تشغيل كود غير موثوق على الخادم.</p>
+  </section>
+
+  <section class="panel">
+    <div class="section-head"><div><span class="step">04</span><h2>مشاريعي المحفوظة</h2></div><span class="tag" id="projectCount">0 PROJECTS</span></div>
+    <div id="projectsList" class="projects-empty">لا توجد مشاريع محفوظة بعد.</div>
+  </section>
+
+  <section class="panel roadmap">
+    <div class="section-head"><div><span class="step">05</span><h2>ما الذي يقدمه هذا الإصدار؟</h2></div><span class="tag">v0.4.0</span></div>
+    <ul><li>توليد ملفات متعددة بواسطة Gemini عبر Cloudflare Worker.</li><li>إعادة طلب التعديلات على المشروع مع إرسال الملفات الحالية للسياق.</li><li>محرر ملفات ومعاينة ويب وتصدير ZIP.</li><li>حفظ المشاريع على الجهاز.</li></ul>
+    <p>لا يوجد ضمان أن الكود الناتج خالٍ من الأخطاء. راجع الملفات واختبرها قبل النشر. لا يحتوي هذا الإصدار على بيئة تنفيذ أو بناء APK/IPA داخل المتصفح.</p>
+  </section>
+  <footer>APP FORGE AI <span>•</span> الإصدار 0.4.0 <span>•</span> Secure AI Integration</footer>
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="app.js"></script>
 </body></html>

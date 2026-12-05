@@ -1,144 +1,156 @@
 'use strict';
 const $ = id => document.getElementById(id);
-let currentPlan = null;
-const STORAGE_KEY = 'appforge_projects_v1';
+const STORAGE_KEY = 'appforge_projects_v040';
+const ENDPOINT_KEY = 'appforge_worker_url_v040';
+let currentProject = null;
+let activeFile = null;
+let busy = false;
 
-function readProjects() {
-  try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    return Array.isArray(value) ? value : [];
-  } catch (error) {
-    console.error('تعذر قراءة المشاريع:', error);
-    return [];
-  }
-}
-function writeProjects(projects) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(projects)); return true; }
-  catch (error) { console.error(error); toast('تعذر الحفظ. قد تكون مساحة التخزين ممتلئة.'); return false; }
-}
 function toast(message) {
-  const node = $('toast');
-  node.textContent = message;
-  node.classList.add('show');
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => node.classList.remove('show'), 2400);
+  const node = $('toast'); node.textContent = message; node.classList.add('show');
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => node.classList.remove('show'), 3200);
 }
-function makePlan(name, type, idea) {
-  const features = idea.split(/[،,؛;\n]/).map(x => x.trim()).filter(x => x.length > 3).slice(0, 10);
-  return {
-    id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
-    name, type, idea, createdAt: new Date().toISOString(),
-    screens: ['الشاشة الرئيسية', 'تسجيل الدخول والملف الشخصي (عند الحاجة)', 'الشاشة الأساسية للوظيفة الرئيسية', 'الإعدادات والمساعدة'],
-    features,
-    phases: ['تحليل المتطلبات وتحديد المستخدمين', 'تصميم تجربة المستخدم والواجهات', 'بناء الواجهة وربط الوظائف', 'اختبار الحالات الطبيعية والاستثنائية', 'إصلاح الأخطاء وتجهيز الإصدار']
-  };
+function setBusy(value, message='جارٍ العمل مع الذكاء الاصطناعي...') {
+  busy = value;
+  $('aiBuildBtn').disabled = value; $('refineBtn').disabled = value; $('testAiBtn').disabled = value;
+  if (value) toast(message);
 }
-function planText(p) {
-  return `APP FORGE AI - مخطط المشروع\nاسم المشروع: ${p.name}\nالنوع: ${p.type}\n\nوصف الفكرة:\n${p.idea}\n\nالشاشات المقترحة:\n${p.screens.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\nمتطلبات مستخلصة:\n${(p.features.length ? p.features : ['تحديد الوظائف الأساسية بالتفصيل']).map(x=>'- '+x).join('\n')}\n\nمراحل التنفيذ:\n${p.phases.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\nمعايير الاختبار:\n- التحقق من الوظائف الأساسية.\n- التحقق من صحة المدخلات ورسائل الخطأ.\n- اختبار العرض على الهاتف والتابلت.\n- عدم وضع مفاتيح الخدمات السرية داخل كود الواجهة.\n\nتنبيه: هذا مخطط أولي وليس تطبيقًا مولدًا أو مختبرًا.`;
+function safeName(value) {
+  return (value || 'my-app').trim().toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,'-').replace(/^-|-$/g,'') || 'my-app';
 }
-function addText(parent, tag, text, className) {
-  const el = document.createElement(tag);
-  el.textContent = text;
-  if (className) el.className = className;
-  parent.appendChild(el);
-  return el;
+function escHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-function renderPlan(plan) {
-  currentPlan = plan;
-  const target = $('resultContent');
-  target.replaceChildren();
-  const sections = [
-    ['ملخص الفكرة', plan.idea],
-    ['الشاشات المقترحة', plan.screens],
-    ['المتطلبات المستخلصة', plan.features.length ? plan.features : ['أضف تفاصيل أكثر للحصول على قائمة أدق.']],
-    ['مراحل التنفيذ', plan.phases]
-  ];
-  sections.forEach(([heading, items]) => {
-    const block = document.createElement('div');
-    block.className = 'plan-block';
-    addText(block, 'h3', heading);
-    if (Array.isArray(items)) {
-      const list = document.createElement('ul');
-      items.forEach(item => addText(list, 'li', item));
-      block.appendChild(list);
-    } else addText(block, 'p', items);
-    target.appendChild(block);
-  });
-  $('resultPanel').hidden = false;
-  $('resultPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+function makeWebFiles(name, type, idea) {
+  const title = escHtml(name), description = escHtml(idea || 'تطبيقك الجديد يبدأ من هنا.');
+  const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="stylesheet" href="style.css"></head><body><main class="app"><header><b>${title}</b><span>${escHtml(type)}</span></header><section><h1>مرحبًا بك في ${title}</h1><p>${description}</p><button id="startBtn">ابدأ الآن</button><p id="message">قالب أولي قابل للتعديل.</p></section><footer>تم الإنشاء باستخدام APP FORGE AI</footer></main><script src="app.js"><\\/script></body></html>`;
+  const css = `*{box-sizing:border-box}body{margin:0;background:#07111f;color:#eef8ff;font-family:system-ui,Tahoma,sans-serif;line-height:1.8}.app{max-width:850px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;border-bottom:1px solid #244158;padding:15px 0;color:#20d7e8}section{padding:50px 0}h1{font-size:clamp(30px,6vw,52px)}p{color:#bfd0df}button{border:0;background:#20d7e8;color:#04131d;padding:12px 22px;border-radius:10px;font-weight:800}footer{color:#8299ad;text-align:center;padding:35px}`;
+  const js = `document.getElementById('startBtn')?.addEventListener('click',()=>{document.getElementById('message').textContent='تم تشغيل التفاعل بنجاح.';});`;
+  return {'index.html':html,'style.css':css,'app.js':js,'README.md':`# ${name}\n\nGenerated by APP FORGE AI v0.4.0\n\n${idea}\n\nOpen index.html in a browser.`};
 }
-function renderProjects() {
-  const projects = readProjects();
-  $('projectCount').textContent = `${projects.length} PROJECTS`;
-  const list = $('projectsList');
-  list.replaceChildren();
-  if (!projects.length) {
-    list.className = 'projects-empty';
-    list.textContent = 'لا توجد مشاريع محفوظة بعد. ابدأ بإنشاء مشروعك الأول.';
-    return;
-  }
-  list.className = '';
-  projects.forEach(project => {
-    const card = document.createElement('div'); card.className = 'project-card';
-    const info = document.createElement('div');
-    addText(info, 'b', project.name);
-    addText(info, 'small', project.type);
-    const actions = document.createElement('div');
-    const open = addText(actions, 'button', 'فتح'); open.className = 'ghost'; open.type = 'button';
-    open.addEventListener('click', () => renderPlan(project));
-    const del = addText(actions, 'button', 'حذف'); del.className = 'delete'; del.type = 'button';
-    del.addEventListener('click', () => {
-      const updated = readProjects().filter(p => p.id !== project.id);
-      if (writeProjects(updated)) { renderProjects(); toast('تم حذف المشروع'); }
+function makeExpoFiles(name, type, idea, includeWeb) {
+  const slug = safeName(name).replace(/-/g,'');
+  const safeIdea = JSON.stringify(idea).replace(/</g,'\\u003c');
+  const app = `import React from 'react';\nimport { SafeAreaView, ScrollView, Text, Pressable, StyleSheet, Alert } from 'react-native';\nconst projectIdea = ${safeIdea};\nexport default function App() { return <SafeAreaView style={styles.safe}><ScrollView contentContainerStyle={styles.container}><Text style={styles.kicker}>APP FORGE AI · ${type}</Text><Text style={styles.title}>مرحبًا بك في ${name}</Text><Text style={styles.body}>{projectIdea}</Text><Pressable style={styles.button} onPress={() => Alert.alert('APP FORGE', 'تم تشغيل التطبيق بنجاح')}><Text style={styles.buttonText}>ابدأ الآن</Text></Pressable></ScrollView></SafeAreaView>; }\nconst styles=StyleSheet.create({safe:{flex:1,backgroundColor:'#07111f'},container:{flexGrow:1,padding:24,justifyContent:'center'},kicker:{color:'#20d7e8',fontWeight:'800',marginBottom:18},title:{color:'#eef8ff',fontSize:32,fontWeight:'900',marginBottom:16},body:{color:'#bfd0df',fontSize:16,lineHeight:27},button:{backgroundColor:'#20d7e8',padding:15,borderRadius:12,marginTop:28,alignItems:'center'},buttonText:{color:'#04131d',fontWeight:'900'}});`;
+  const pkg = {'name':slug,'version':'1.0.0','private':true,'main':'expo/AppEntry','scripts':{'start':'expo start','android':'expo start --android','ios':'expo start --ios','web':'expo start --web'},'dependencies':{'expo':'~52.0.0','expo-status-bar':'~2.0.0','react':'18.3.1','react-native':'0.76.5'},'devDependencies':{'@babel/core':'^7.25.2'}};
+  const appjson = {'expo':{'name':name,'slug':slug,'version':'1.0.0','orientation':'portrait','userInterfaceStyle':'dark','ios':{'supportsTablet':true,'bundleIdentifier':'com.appforge.'+slug},'android':{'package':'com.appforge.'+slug},'web':{'bundler':'metro'}}};
+  const files = {'App.js':app,'package.json':JSON.stringify(pkg,null,2),'app.json':JSON.stringify(appjson,null,2),'babel.config.js':"module.exports = function(api) { api.cache(true); return { presets: ['babel-preset-expo'] }; };",'README.md':`# ${name}\n\nExpo source project generated by APP FORGE AI v0.4.0.\n\nInstall Node.js, run npm install, then npx expo start. Build binaries separately with an appropriately configured build environment.\n\n${idea}`};
+  if (includeWeb) Object.assign(files, makeWebFiles(name,type,idea));
+  return files;
+}
+function readProjects(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]')}catch(e){return[]}}
+function writeProjects(items){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(items));return true}catch(e){toast('تعذر الحفظ المحلي؛ قد تكون مساحة التخزين ممتلئة');return false}}
+function renderProjects(){
+  const items=readProjects(), target=$('projectsList'); $('projectCount').textContent=items.length+' PROJECTS'; target.replaceChildren();
+  if(!items.length){target.className='projects-empty';target.textContent='لا توجد مشاريع محفوظة بعد.';return}
+  target.className='';
+  items.forEach((p,i)=>{const row=document.createElement('div');row.className='project-card';const info=document.createElement('div');const b=document.createElement('b');b.textContent=p.name;const small=document.createElement('small');small.textContent=(p.platformLabel||p.platform)+' · '+p.type;info.append(b,small);const actions=document.createElement('div');const open=document.createElement('button');open.className='ghost small';open.textContent='فتح';open.onclick=()=>loadProject(p);const del=document.createElement('button');del.className='delete';del.textContent='حذف';del.onclick=()=>{const arr=readProjects();arr.splice(i,1);writeProjects(arr);renderProjects();toast('تم حذف المشروع')};actions.append(open,del);row.append(info,actions);target.append(row)});
+}
+function loadProject(project){
+  currentProject=JSON.parse(JSON.stringify(project)); activeFile=Object.keys(currentProject.files||{})[0];
+  $('workspace').hidden=false; $('projectSummary').textContent=currentProject.name+' · '+(currentProject.platformLabel||currentProject.platform)+' · '+currentProject.type;
+  $('aiSummary').hidden=!currentProject.summary; $('aiSummary').textContent=currentProject.summary||'';
+  renderFileList(); if(activeFile)showFile(activeFile); $('workspace').scrollIntoView({behavior:'smooth'});
+}
+function renderFileList(){
+  const list=$('fileList');list.replaceChildren();
+  Object.keys(currentProject.files||{}).forEach(name=>{const btn=document.createElement('button');btn.className='file-button'+(name===activeFile?' active':'');btn.textContent=name;btn.onclick=()=>showFile(name);list.append(btn)});
+}
+function showFile(name){activeFile=name;$('activeFileName').textContent=name;$('codeEditor').value=currentProject.files[name];renderFileList()}
+function buildProject(){
+  const name=$('projectName').value.trim(), idea=$('idea').value.trim(), type=$('projectType').value, platform=$('platform').value;
+  if(!name||!idea){toast('اكتب اسم التطبيق ووصفه أولًا');return}
+  const files=platform==='web'?makeWebFiles(name,type,idea):makeExpoFiles(name,type,idea,platform==='all');
+  const label=platform==='web'?'Web':platform==='native'?'Android + iOS':'Web + Android + iOS';
+  const project={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),name,type,idea,platform,platformLabel:label,createdAt:new Date().toISOString(),files,source:'template'};
+  loadProject(project); toast('تم إنشاء ملفات القالب');
+}
+function applyCode(silent=false){if(!currentProject||!activeFile)return;currentProject.files[activeFile]=$('codeEditor').value;if(!silent)toast('تم تطبيق التعديلات')}
+function preview(){
+  if(!currentProject){toast('أنشئ مشروعًا أولًا');return}
+  applyCode(true);
+  if(!currentProject.files['index.html']){toast('هذا المشروع لا يحتوي ملف index.html للمعاينة');return}
+  let html=currentProject.files['index.html'];
+  const css=currentProject.files['style.css']||'', js=currentProject.files['app.js']||'';
+  html=html.replace(/<link[^>]+href=["']style\.css["'][^>]*>/i,`<style>${css.replace(/<\/style/gi,'<\\/style')}</style>`);
+  html=html.replace(/<script[^>]+src=["']app\.js["'][^>]*><\/script>/i,`<script>${js.replace(/<\/script/gi,'<\\/script')}</script>`);
+  $('previewFrame').srcdoc=html;$('previewArea').hidden=false;
+}
+function downloadBlob(filename,content,type='text/plain;charset=utf-8'){
+  const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);
+}
+async function exportZip(){
+  if(!currentProject){toast('أنشئ مشروعًا أولًا');return}
+  applyCode(true);
+  if(typeof JSZip==='undefined'){toast('تعذر تحميل أداة ZIP. تحقق من الإنترنت ثم أعد المحاولة');return}
+  const zip=new JSZip();Object.entries(currentProject.files).forEach(([name,content])=>zip.file(name,content));
+  const blob=await zip.generateAsync({type:'blob'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=safeName(currentProject.name)+'-appforge.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('تم تجهيز ملف ZIP');
+}
+function endpoint(){return $('workerUrl').value.trim().replace(/\/+$/,'')}
+function setAiStatus(text,good=false){$('aiStatus').textContent=text;$('aiStatus').classList.toggle('online',good)}
+function saveEndpoint(){const url=endpoint();if(url&&!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(url)){toast('أدخل رابط HTTPS صحيحًا لخادم Worker');return}localStorage.setItem(ENDPOINT_KEY,url);toast('تم حفظ رابط الخادم على هذا الجهاز')}
+async function callWorker(path,payload){
+  const base=endpoint()||localStorage.getItem(ENDPOINT_KEY)||'';
+  if(!base)throw new Error('أدخل رابط Cloudflare Worker أولًا');
+  const response=await fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  let data={};try{data=await response.json()}catch(e){}
+  if(!response.ok)throw new Error(data.error||('فشل الخادم: '+response.status));
+  return data;
+}
+async function testAI(){
+  try{setBusy(true,'جارٍ اختبار الاتصال...');const data=await callWorker('/api/health',{});setAiStatus(data.configured?'متصل وجاهز':'الخادم موجود لكن المفتاح غير مضبوط',!!data.configured);toast(data.message||'تم الاتصال بالخادم')}
+  catch(e){setAiStatus('فشل الاتصال',false);toast(e.message)}
+  finally{setBusy(false)}
+}
+function platformLabel(v){return v==='web'?'Web':v==='native'?'Android + iOS':'Web + Android + iOS'}
+async function generateWithAI(mode='generate'){
+  if(busy)return;
+  const name=$('projectName').value.trim(),idea=$('idea').value.trim(),type=$('projectType').value,platform=$('platform').value;
+  if(!name||!idea){toast('أدخل اسم التطبيق ووصفه أولًا');return}
+  if(mode==='refine'&&!currentProject){toast('أنشئ مشروعًا أولًا');return}
+  const userChange=$('changeRequest').value.trim();
+  if(mode==='refine'&&!userChange){toast('اكتب التعديل المطلوب');return}
+  const currentFiles=mode==='refine'?currentProject.files:{};
+  try{
+    setBusy(true,mode==='refine'?'يراجع الذكاء الاصطناعي طلب التعديل...':'الذكاء الاصطناعي ينشئ ملفات المشروع...');
+    const data=await callWorker('/api/generate',{
+      mode,name,type,idea,platform,platformLabel:platformLabel(platform),
+      changeRequest:userChange,
+      existingFiles:currentFiles
     });
-    card.append(info, actions); list.appendChild(card);
-  });
+    if(!data.files||!Array.isArray(data.files)||!data.files.length)throw new Error('لم يُرجع محرك AI ملفات صالحة');
+    const files={};
+    for(const item of data.files){if(item&&typeof item.path==='string'&&typeof item.content==='string')files[item.path]=item.content}
+    if(!Object.keys(files).length)throw new Error('استجابة الذكاء الاصطناعي لا تحتوي ملفات');
+    const merged=mode==='refine'?{...currentProject.files,...files}:files;
+    currentProject={
+      id:mode==='refine'?currentProject.id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),
+      name,type,idea,platform,platformLabel:platformLabel(platform),
+      createdAt:mode==='refine'?currentProject.createdAt:new Date().toISOString(),
+      updatedAt:new Date().toISOString(),files:merged,summary:data.summary||'تم توليد ملفات المشروع باستخدام Gemini.',
+      source:'gemini'
+    };
+    activeFile=Object.keys(currentProject.files)[0];loadProject(currentProject);
+    $('changeRequest').value='';$('projectStatus').textContent='AI GENERATED';
+    toast('اكتمل توليد '+Object.keys(files).length+' ملفًا بواسطة الذكاء الاصطناعي');
+  }catch(e){toast('تعذر التوليد: '+e.message)}
+  finally{setBusy(false)}
 }
-$('generateBtn').addEventListener('click', () => {
-  const name = $('projectName').value.trim();
-  const idea = $('idea').value.trim();
-  if (!name || !idea) { toast('اكتب اسم المشروع ووصف فكرته أولًا'); return; }
-  renderPlan(makePlan(name, $('projectType').value, idea));
-});
-$('clearBtn').addEventListener('click', () => {
-  $('projectName').value = ''; $('idea').value = ''; $('resultPanel').hidden = true; currentPlan = null;
-});
-$('saveBtn').addEventListener('click', () => {
-  if (!currentPlan) return;
-  const projects = readProjects();
-  const index = projects.findIndex(p => p.id === currentPlan.id || p.name === currentPlan.name);
-  if (index >= 0) projects[index] = currentPlan; else projects.unshift(currentPlan);
-  if (writeProjects(projects)) { renderProjects(); toast('تم حفظ المشروع على جهازك'); }
-});
-$('copyBtn').addEventListener('click', async () => {
-  if (!currentPlan) return;
-  try {
-    await navigator.clipboard.writeText(planText(currentPlan));
-    toast('تم نسخ المخطط');
-  } catch (error) { toast('تعذر النسخ من المتصفح؛ استخدم التصدير'); }
-});
-$('downloadBtn').addEventListener('click', () => {
-  if (!currentPlan) return;
-  const blob = new Blob([planText(currentPlan)], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = (currentPlan.name.replace(/[^\w\u0600-\u06FF-]/g, '_') || 'project') + '.txt';
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
+$('buildBtn').addEventListener('click',buildProject);
+$('aiBuildBtn').addEventListener('click',()=>generateWithAI('generate'));
+$('refineBtn').addEventListener('click',()=>generateWithAI('refine'));
+$('clearBtn').addEventListener('click',()=>{$('projectName').value='';$('idea').value='';$('workspace').hidden=true;currentProject=null});
+$('applyCodeBtn').addEventListener('click',()=>applyCode());
+$('previewBtn').addEventListener('click',preview);
+$('closePreviewBtn').addEventListener('click',()=>{$('previewArea').hidden=true;$('previewFrame').srcdoc=''});
+$('downloadZipBtn').addEventListener('click',exportZip);
+$('downloadCurrentBtn').addEventListener('click',()=>{if(!currentProject||!activeFile)return;applyCode(true);downloadBlob(activeFile,currentProject.files[activeFile])});
+$('saveLocalBtn').addEventListener('click',()=>{if(!currentProject)return;applyCode(true);const arr=readProjects();const ix=arr.findIndex(p=>p.id===currentProject.id);if(ix>=0)arr[ix]=currentProject;else arr.unshift(currentProject);if(writeProjects(arr)){renderProjects();toast('تم حفظ المشروع على هذا الجهاز')}});
+$('saveEndpointBtn').addEventListener('click',saveEndpoint);
+$('testAiBtn').addEventListener('click',testAI);
+$('workerUrl').value=localStorage.getItem(ENDPOINT_KEY)||'';
 renderProjects();
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW registration failed:', err)));
-}
-let deferredInstallPrompt = null;
-window.addEventListener('beforeinstallprompt', event => {
-  event.preventDefault(); deferredInstallPrompt = event; $('installBtn').hidden = false;
-});
-$('installBtn').addEventListener('click', async () => {
-  if (!deferredInstallPrompt) { toast('من قائمة المتصفح اختر إضافة إلى الشاشة الرئيسية'); return; }
-  deferredInstallPrompt.prompt();
-  await deferredInstallPrompt.userChoice;
-  deferredInstallPrompt = null;
-  $('installBtn').hidden = true;
-});
+if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.warn))}
+let deferredInstallPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;$('installBtn').hidden=false});
+$('installBtn').addEventListener('click',async()=>{if(!deferredInstallPrompt){toast('من قائمة المتصفح اختر إضافة إلى الشاشة الرئيسية');return}deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;$('installBtn').hidden=true});

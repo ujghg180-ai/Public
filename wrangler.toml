@@ -1,0 +1,7 @@
+name = "app-forge-ai-worker"
+main = "index.js"
+compatibility_date = "2026-12-05"
+
+[vars]
+GEMINI_MODEL = "gemini-4-hydrogen"
+ALLOWED_ORIGIN = "https://ujghg180-ai.github.io"
