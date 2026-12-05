@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f"><meta name="description" content="APP FORGE AI - بيئة عربية لبناء وإدارة مشاريع التطبيقات">
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
+<title>APP FORGE AI</title>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">AF</div><div><b>APP FORGE <span>AI</span></b><small>استوديو صناعة التطبيقات</small></div></div>
+  <button id="installBtn" class="ghost" hidden>تثبيت التطبيق</button>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">من الفكرة إلى المشروع</div>
+    <h1>اصنع تطبيقك القادم<br><span>بخطوة ذكية.</span></h1>
+    <p>اكتب فكرتك، نظّم متطلباتها، وأنشئ خطة مشروع قابلة للتطوير. هذه النسخة تحفظ مشاريعك على جهازك وتتيح تصديرها.</p>
+    <div class="stats"><div><b>محلي</b><small>حفظ على جهازك</small></div><div><b>مجاني</b><small>لا يتطلب اشتراكًا</small></div><div><b>قابل للتطوير</b><small>إضافة محرك AI لاحقًا</small></div></div>
+  </section>
+  <section class="builder panel">
+    <div class="section-head"><div><span class="step">01</span><h2>أنشئ مشروعًا جديدًا</h2></div><span class="tag">PROJECT BUILDER</span></div>
+    <label for="projectName">اسم المشروع</label><input id="projectName" placeholder="مثال: SMART PE CLASS">
+    <label for="projectType">نوع التطبيق</label>
+    <select id="projectType"><option>تطبيق تعليمي</option><option>تطبيق رياضي</option><option>متجر إلكتروني</option><option>إدارة أعمال</option><option>أداة إنتاجية</option><option>تطبيق عام</option></select>
+    <label for="idea">اشرح فكرة التطبيق والوظائف المطلوبة</label>
+    <textarea id="idea" rows="5" placeholder="اكتب ما الذي تريد أن يفعله التطبيق، ومن سيستخدمه، وأهم الشاشات والوظائف..."></textarea>
+    <div class="actions"><button id="generateBtn" class="primary">إنشاء مخطط المشروع <span>↗</span></button><button id="clearBtn" class="ghost">مسح الحقول</button></div>
+    <p class="hint">ملاحظة: إنشاء المخطط يعمل محليًا. توليد كود كامل بالذكاء الاصطناعي يحتاج لاحقًا إلى ربط مزود AI مناسب.</p>
+  </section>
+  <section id="resultPanel" class="panel result" hidden>
+    <div class="section-head"><div><span class="step">02</span><h2>مخطط مشروعك</h2></div><span class="tag">GENERATED PLAN</span></div>
+    <div id="resultContent"></div>
+    <div class="actions"><button id="saveBtn" class="primary">حفظ المشروع</button><button id="copyBtn" class="ghost">نسخ المخطط</button><button id="downloadBtn" class="ghost">تصدير TXT</button></div>
+  </section>
+  <section class="panel">
+    <div class="section-head"><div><span class="step">03</span><h2>مشاريعي</h2></div><span class="tag" id="projectCount">0 PROJECTS</span></div>
+    <div id="projectsList" class="projects-empty">لا توجد مشاريع محفوظة بعد. ابدأ بإنشاء مشروعك الأول.</div>
+  </section>
+  <footer>APP FORGE AI <span>•</span> النسخة الأولية 0.1.0 <span>•</span> مشاريعك محفوظة محليًا في متصفحك</footer>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body></html>
